@@ -16,7 +16,10 @@ const allowedOrigins = process.env.CORS_ORIGIN
 
 app.use(cors({
   origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
-  methods: ['GET', 'POST', 'PUT', 'DELETE'],
+  // PATCH es el método real de /api/evidence/:id (aprobar/rechazar) y /api/support/:id
+  // (responder) — sin listarlo aquí, el navegador bloquea la petición en el preflight
+  // antes de que el servidor la vea (sale como "Failed to fetch" del lado del cliente).
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
