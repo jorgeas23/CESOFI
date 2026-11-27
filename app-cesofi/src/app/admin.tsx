@@ -117,6 +117,14 @@ export default function AdminScreen() {
   const [feedback, setFeedback] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // Dictamen en línea dentro del detalle de empresa: no se usa el Modal de arriba ahí porque
+  // un <Modal> de React Native Web anidado dentro de otro <Modal> ya abierto no garantiza
+  // quedar encima (ni recibir el toque) — en vez de arriesgarse, el Aprobar/Rechazar se
+  // confirma inline, en la misma pantalla.
+  const [inlineTarget, setInlineTarget] = useState<{ evidence: EvidenceAdmin; tipo: 'APROBADO' | 'RECHAZADO' } | null>(null);
+  const [inlineFeedback, setInlineFeedback] = useState('');
+  const [inlineSubmitting, setInlineSubmitting] = useState(false);
+
   // Detalle de empresa: datos + su Ruta + evidencia cruzada por paso
   const [companyDetail, setCompanyDetail] = useState<CompanyAdmin | null>(null);
   const [companyRuta, setCompanyRuta] = useState<RutaAdmin | null>(null);
@@ -383,6 +391,121 @@ export default function AdminScreen() {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const startInlineDecision = (evidence: EvidenceAdmin, tipo: 'APROBADO' | 'RECHAZADO') => {
+    setInlineTarget({ evidence, tipo });
+    setInlineFeedback('');
+  };
+
+  const cancelInlineDecision = () => {
+    setInlineTarget(null);
+    setInlineFeedback('');
+  };
+
+  const submitInlineDecision = async () => {
+    if (!inlineTarget) return;
+    const { evidence, tipo } = inlineTarget;
+
+    if (tipo === 'RECHAZADO' && !inlineFeedback.trim()) {
+      Alert.alert('Comentario requerido', 'Explica brevemente por qué se rechaza, para que el empresario sepa qué corregir.');
+      return;
+    }
+
+    try {
+      setInlineSubmitting(true);
+      const token = await AsyncStorage.getItem('token');
+
+      const response = await fetch(`${API_URL}/api/evidence/${evidence.id}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: tipo, feedback: inlineFeedback.trim() || undefined }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No se pudo dictaminar la evidencia.');
+
+      setInlineTarget(null);
+      setInlineFeedback('');
+      await fetchEvidences(filter);
+      if (companyDetail) {
+        await refreshCompanyEvidences(companyDetail.id);
+        fetchCompanies(true); // puntos/nivel pudieron cambiar — refrescar en segundo plano
+      }
+    } catch (error: any) {
+      console.error('Error al dictaminar (en línea):', error);
+      Alert.alert('Error', error.message || 'No se pudo procesar el dictamen.');
+    } finally {
+      setInlineSubmitting(false);
+    }
+  };
+
+  // Caja de "esperando validación" de un paso/evidencia dentro del detalle de empresa — con
+  // Aprobar/Rechazar inline (ver nota en inlineTarget de por qué no es un Modal aparte).
+  const renderPendingValidation = (evidencia: EvidenceAdmin) => {
+    const isInline = inlineTarget?.evidence.id === evidencia.id;
+
+    return (
+      <View style={styles.pendingValidationBox}>
+        <View style={styles.pasoStatusRow}>
+          <Ionicons name="time" size={14} color="#D97706" />
+          <Text style={[styles.pasoStatusText, { color: '#D97706' }]}>Esta es la que debes validar</Text>
+        </View>
+
+        {isInline && inlineTarget ? (
+          <View style={styles.inlineDecisionBox}>
+            <Text style={styles.inlineDecisionTitle}>
+              {inlineTarget.tipo === 'APROBADO' ? 'Confirmar aprobación' : 'Confirmar rechazo'}
+            </Text>
+            <TextInput
+              style={styles.feedbackInput}
+              placeholder={inlineTarget.tipo === 'RECHAZADO' ? 'Explica qué debe corregir (obligatorio)...' : 'Comentario opcional...'}
+              placeholderTextColor="#94A3B8"
+              value={inlineFeedback}
+              onChangeText={setInlineFeedback}
+              multiline
+            />
+            <View style={styles.modalActionsRow}>
+              <TouchableOpacity style={styles.cancelButton} onPress={cancelInlineDecision} disabled={inlineSubmitting}>
+                <Text style={styles.cancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.confirmButton, inlineTarget.tipo === 'RECHAZADO' && styles.confirmButtonReject, { opacity: inlineSubmitting ? 0.7 : 1 }]}
+                onPress={submitInlineDecision}
+                disabled={inlineSubmitting}
+              >
+                {inlineSubmitting ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.confirmButtonText}>
+                    {inlineTarget.tipo === 'APROBADO' ? 'Confirmar Aprobación' : 'Confirmar Rechazo'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : (
+          <View style={styles.pendingValidationActions}>
+            {evidencia.fileUrl && (
+              <TouchableOpacity style={styles.viewButton} onPress={() => Linking.openURL(evidencia.fileUrl!).catch(() => {})}>
+                <Ionicons name="eye-outline" size={14} color="#034123" />
+                <Text style={styles.viewButtonText}>Ver documento</Text>
+              </TouchableOpacity>
+            )}
+            <View style={{ flex: 1 }} />
+            <TouchableOpacity style={styles.validateRejectButton} onPress={() => startInlineDecision(evidencia, 'RECHAZADO')}>
+              <Text style={styles.rejectButtonText}>Rechazar</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.validateApproveButton} onPress={() => startInlineDecision(evidencia, 'APROBADO')}>
+              <Text style={styles.approveButtonText}>Aprobar</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+      </View>
+    );
   };
 
   const descargarReporte = async (tipo: 'excel' | 'pdf') => {
@@ -923,37 +1046,8 @@ export default function AdminScreen() {
                           <Text style={[styles.pasoStatusText, { color: '#DC2626' }]}>Rechazado — esperando corrección</Text>
                           {evidencia?.feedback && <Text style={styles.metaText}>"{evidencia.feedback}"</Text>}
                         </View>
-                      ) : necesitaValidar ? (
-                        <View style={styles.pendingValidationBox}>
-                          <View style={styles.pasoStatusRow}>
-                            <Ionicons name="time" size={14} color="#D97706" />
-                            <Text style={[styles.pasoStatusText, { color: '#D97706' }]}>Esta es la que debes validar</Text>
-                          </View>
-                          <View style={styles.pendingValidationActions}>
-                            {evidencia?.fileUrl && (
-                              <TouchableOpacity
-                                style={styles.viewButton}
-                                onPress={() => Linking.openURL(evidencia.fileUrl!).catch(() => {})}
-                              >
-                                <Ionicons name="eye-outline" size={14} color="#034123" />
-                                <Text style={styles.viewButtonText}>Ver documento</Text>
-                              </TouchableOpacity>
-                            )}
-                            <View style={{ flex: 1 }} />
-                            <TouchableOpacity
-                              style={styles.validateRejectButton}
-                              onPress={() => evidencia && openDecision(evidencia, 'RECHAZADO')}
-                            >
-                              <Text style={styles.rejectButtonText}>Rechazar</Text>
-                            </TouchableOpacity>
-                            <TouchableOpacity
-                              style={styles.validateApproveButton}
-                              onPress={() => evidencia && openDecision(evidencia, 'APROBADO')}
-                            >
-                              <Text style={styles.approveButtonText}>Aprobar</Text>
-                            </TouchableOpacity>
-                          </View>
-                        </View>
+                      ) : necesitaValidar && evidencia ? (
+                        renderPendingValidation(evidencia)
                       ) : (
                         <View style={styles.pasoStatusRow}>
                           <Ionicons name="ellipse-outline" size={14} color="#94A3B8" />
@@ -1006,36 +1100,7 @@ export default function AdminScreen() {
                             {evidencia.feedback && <Text style={styles.metaText}>"{evidencia.feedback}"</Text>}
                           </View>
                         ) : necesitaValidar ? (
-                          <View style={styles.pendingValidationBox}>
-                            <View style={styles.pasoStatusRow}>
-                              <Ionicons name="time" size={14} color="#D97706" />
-                              <Text style={[styles.pasoStatusText, { color: '#D97706' }]}>Esta es la que debes validar</Text>
-                            </View>
-                            <View style={styles.pendingValidationActions}>
-                              {evidencia.fileUrl && (
-                                <TouchableOpacity
-                                  style={styles.viewButton}
-                                  onPress={() => Linking.openURL(evidencia.fileUrl!).catch(() => {})}
-                                >
-                                  <Ionicons name="eye-outline" size={14} color="#034123" />
-                                  <Text style={styles.viewButtonText}>Ver documento</Text>
-                                </TouchableOpacity>
-                              )}
-                              <View style={{ flex: 1 }} />
-                              <TouchableOpacity
-                                style={styles.validateRejectButton}
-                                onPress={() => openDecision(evidencia, 'RECHAZADO')}
-                              >
-                                <Text style={styles.rejectButtonText}>Rechazar</Text>
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                style={styles.validateApproveButton}
-                                onPress={() => openDecision(evidencia, 'APROBADO')}
-                              >
-                                <Text style={styles.approveButtonText}>Aprobar</Text>
-                              </TouchableOpacity>
-                            </View>
-                          </View>
+                          renderPendingValidation(evidencia)
                         ) : null}
                       </View>
                     );
@@ -1381,6 +1446,15 @@ const styles = StyleSheet.create({
   pendingValidationActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   validateRejectButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FCA5A5' },
   validateApproveButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#034123' },
+  inlineDecisionBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 10,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 10,
+  },
+  inlineDecisionTitle: { fontSize: 13, fontWeight: 'bold', color: '#0F172A' },
 
   // Reportes
   reportIntroCard: {
