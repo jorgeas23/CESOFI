@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   Linking,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +16,7 @@ import { Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Header } from '../components/Header';
 import { API_URL } from '../config/api';
+import { Alert } from '../utils/notify';
 
 interface MiMensaje {
   id: string;

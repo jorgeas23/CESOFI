@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
   Image,
@@ -21,6 +20,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Header } from '../components/Header';
 import { API_URL } from '../config/api';
 import { clearSession } from '../utils/auth';
+import { Alert } from '../utils/notify';
 
 interface CompanyData {
   id: string;

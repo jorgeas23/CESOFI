@@ -9,7 +9,6 @@ import {
   Linking,
   RefreshControl,
   Modal,
-  Alert,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +18,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Header } from '../components/Header';
 import { API_URL } from '../config/api';
 import { clearSession } from '../utils/auth';
+import { Alert } from '../utils/notify';
 
 interface Paso {
   id?: string;

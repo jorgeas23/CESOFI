@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View, Text, SafeAreaView, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
+import { StyleSheet, View, Text, SafeAreaView, ScrollView, TouchableOpacity, Linking } from 'react-native';
+import { Alert } from '../utils/notify';
 import { Ionicons } from '@expo/vector-icons';
 import { Header } from '../components/Header';
 import { BOOKING_URL } from '../config/api';

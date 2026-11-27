@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -22,6 +21,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { Header } from '../components/Header';
 import { API_URL } from '../config/api';
 import { clearSession } from '../utils/auth';
+import { Alert } from '../utils/notify';
 
 interface EvidenceItem {
   id: string;

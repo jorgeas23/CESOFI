@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   TextInput,
   Modal,
-  Alert,
   ActivityIndicator,
   Linking,
   RefreshControl,
@@ -20,6 +19,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Header } from '../components/Header';
 import { API_URL } from '../config/api';
 import { clearSession } from '../utils/auth';
+import { Alert } from '../utils/notify';
 
 interface EvidenceAdmin {
   id: string;
