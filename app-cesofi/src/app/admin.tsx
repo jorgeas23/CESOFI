@@ -495,13 +495,22 @@ export default function AdminScreen() {
                 <Text style={styles.viewButtonText}>Ver documento</Text>
               </TouchableOpacity>
             )}
-            <View style={{ flex: 1 }} />
-            <TouchableOpacity style={styles.validateRejectButton} onPress={() => startInlineDecision(evidencia, 'RECHAZADO')}>
-              <Text style={styles.rejectButtonText}>Rechazar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.validateApproveButton} onPress={() => startInlineDecision(evidencia, 'APROBADO')}>
-              <Text style={styles.approveButtonText}>Aprobar</Text>
-            </TouchableOpacity>
+            <View style={styles.pendingValidationButtonsRow}>
+              <TouchableOpacity
+                style={[styles.validateRejectButton, { flex: 1 }]}
+                activeOpacity={0.6}
+                onPress={() => startInlineDecision(evidencia, 'RECHAZADO')}
+              >
+                <Text style={[styles.rejectButtonText, { textAlign: 'center' }]}>Rechazar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.validateApproveButton, { flex: 1 }]}
+                activeOpacity={0.6}
+                onPress={() => startInlineDecision(evidencia, 'APROBADO')}
+              >
+                <Text style={[styles.approveButtonText, { textAlign: 'center' }]}>Aprobar</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         )}
       </View>
@@ -1443,7 +1452,8 @@ const styles = StyleSheet.create({
   pasoStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pasoStatusText: { fontSize: 12, fontWeight: 'bold' },
   pendingValidationBox: { gap: 10 },
-  pendingValidationActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  pendingValidationActions: { gap: 10 },
+  pendingValidationButtonsRow: { flexDirection: 'row', gap: 10 },
   validateRejectButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FCA5A5' },
   validateApproveButton: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8, backgroundColor: '#034123' },
   inlineDecisionBox: {
