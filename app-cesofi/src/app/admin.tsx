@@ -966,6 +966,84 @@ export default function AdminScreen() {
               </>
             )}
 
+            {/* Evidencia subida sin pasar por un paso de la Ruta (ej. desde la pantalla general
+                de Evidencias) — sin esto, quedaba invisible aquí aunque siguiera pendiente de
+                dictamen. */}
+            {(() => {
+              const pasoIds = new Set(
+                (companyRuta?.diagnosticoIA?.planMejoraNivel?.pasos ?? [])
+                  .map((p) => p.id)
+                  .filter((id): id is string => Boolean(id))
+              );
+              const sinPaso = companyEvidences.filter((e) => !e.pasoId || !pasoIds.has(e.pasoId));
+              if (sinPaso.length === 0) return null;
+
+              return (
+                <>
+                  <Text style={[styles.detailSectionTitle, { marginTop: 8 }]}>
+                    Otra evidencia subida (sin paso asignado)
+                  </Text>
+                  {sinPaso.map((evidencia) => {
+                    const necesitaValidar = evidencia.status === 'EN_REVISION';
+                    return (
+                      <View key={evidencia.id} style={[styles.pasoCard, necesitaValidar && styles.pasoCardPending]}>
+                        <View style={styles.pasoCardHeaderRow}>
+                          <View style={styles.pasoOrdenBadge}>
+                            <Ionicons name="document-text-outline" size={13} color="#FFFFFF" />
+                          </View>
+                          <Text style={styles.pasoTitle}>{evidencia.title}</Text>
+                        </View>
+
+                        {evidencia.status === 'APROBADO' ? (
+                          <View style={styles.pasoStatusRow}>
+                            <Ionicons name="checkmark-circle" size={14} color="#15803D" />
+                            <Text style={[styles.pasoStatusText, { color: '#15803D' }]}>Completado</Text>
+                          </View>
+                        ) : evidencia.status === 'RECHAZADO' ? (
+                          <View style={styles.pasoStatusRow}>
+                            <Ionicons name="close-circle" size={14} color="#DC2626" />
+                            <Text style={[styles.pasoStatusText, { color: '#DC2626' }]}>Rechazado — esperando corrección</Text>
+                            {evidencia.feedback && <Text style={styles.metaText}>"{evidencia.feedback}"</Text>}
+                          </View>
+                        ) : necesitaValidar ? (
+                          <View style={styles.pendingValidationBox}>
+                            <View style={styles.pasoStatusRow}>
+                              <Ionicons name="time" size={14} color="#D97706" />
+                              <Text style={[styles.pasoStatusText, { color: '#D97706' }]}>Esta es la que debes validar</Text>
+                            </View>
+                            <View style={styles.pendingValidationActions}>
+                              {evidencia.fileUrl && (
+                                <TouchableOpacity
+                                  style={styles.viewButton}
+                                  onPress={() => Linking.openURL(evidencia.fileUrl!).catch(() => {})}
+                                >
+                                  <Ionicons name="eye-outline" size={14} color="#034123" />
+                                  <Text style={styles.viewButtonText}>Ver documento</Text>
+                                </TouchableOpacity>
+                              )}
+                              <View style={{ flex: 1 }} />
+                              <TouchableOpacity
+                                style={styles.validateRejectButton}
+                                onPress={() => openDecision(evidencia, 'RECHAZADO')}
+                              >
+                                <Text style={styles.rejectButtonText}>Rechazar</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={styles.validateApproveButton}
+                                onPress={() => openDecision(evidencia, 'APROBADO')}
+                              >
+                                <Text style={styles.approveButtonText}>Aprobar</Text>
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        ) : null}
+                      </View>
+                    );
+                  })}
+                </>
+              );
+            })()}
+
             <View style={{ height: 30 }} />
           </ScrollView>
         </SafeAreaView>
